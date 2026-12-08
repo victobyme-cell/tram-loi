@@ -511,6 +511,7 @@ KET_QUA_CUOI: SAN_SANG</pre>
       import { taoKhoBoNho, taoDuLieuGia } from './kho-bo-nho.js';
       import { nhanhDauNgay } from './nhanh-dau-ngay.js';
       import { nhanhViec } from './nhanh-viec.js';
+      import { nhanhLoi } from './nhanh-loi.js';
 
       // Phiên CHỈ lưu trong RAM (tuyệt đối không lưu localStorage)
       const phienTheoEm = { em1: null, em2: null };
@@ -527,6 +528,7 @@ KET_QUA_CUOI: SAN_SANG</pre>
           bayGio: () => new Date(),
           kiemKhoa: kiemKhoaGia,
         });
+        tram.dangKyNhanh(nhanhLoi);
         tram.dangKyNhanh(nhanhDauNgay);
         tram.dangKyNhanh(nhanhViec);
         phienTheoEm.em1 = null;
@@ -591,6 +593,43 @@ KET_QUA_CUOI: SAN_SANG</pre>
               method: 'POST',
               path: '/tram/ghi/viec/xong',
               body: 'MA: XONG-001\nMA_VIEC: V-001\nKET_QUA: Da hoan tat bai dang sang',
+            },
+          ],
+        },
+        {
+          title: 'Nhánh lỗi (đọc & ghi)',
+          items: [
+            { method: 'GET', path: '/tram/doc/loi/danh-sach', body: '' },
+            { method: 'GET', path: '/tram/doc/loi/den-han', body: '' },
+            { method: 'GET', path: '/tram/doc/loi/chi-tiet?ma=D-901', body: '' },
+            { method: 'GET', path: '/tram/doc/loi/tim?tu=ban tin sang', body: '' },
+            { method: 'GET', path: '/tram/khuon/loi/moi', body: '' },
+            {
+              method: 'POST',
+              path: '/tram/ghi/loi/moi',
+              body: [
+                'MA: LOI-MOI-907',
+                'MA_LOI: D-907',
+                'TOM_TAT: Quen doi chieu do sang 4 mau nen catalog',
+                'HIEN_TUONG: Tep mau catalog gui di bi lech mau trang',
+                'GOC: Khong kiem can bang mau trang truoc khi chot',
+                'LUAT_MOI: Luon doi chieu 4 mau nen sang va can bang trang truoc khi chot catalog',
+                'TU_KHOA_VIEC: catalog, mau nen sang, tep mau',
+                'AI_GAP: em2',
+                'NGAY_KIEM_LAI: ',
+              ].join('\n'),
+            },
+            { method: 'GET', path: '/tram/khuon/loi/tai-phat', body: '' },
+            {
+              method: 'POST',
+              path: '/tram/ghi/loi/tai-phat',
+              body: 'MA: LOI-TP-907\nMA_LOI: D-907\nMO_TA: Quen kiem can bang trang trong luot ra soat catalog chieu',
+            },
+            { method: 'GET', path: '/tram/khuon/loi/kiem-lai', body: '' },
+            {
+              method: 'POST',
+              path: '/tram/ghi/loi/kiem-lai',
+              body: 'MA: LOI-KL-901\nMA_LOI: D-901\nKET_QUA: dat\nGHI_CHU: Da doc du the phong va dau ngay truoc khi soan bai',
             },
           ],
         },
@@ -709,7 +748,8 @@ KET_QUA_CUOI: SAN_SANG</pre>
         const khuonLines = [];
         const laKhuon = lines[0] === 'KET_QUA: KHUON';
 
-        for (const line of lines) {
+        for (let i = 0; i < lines.length; i += 1) {
+          const line = lines[i];
           if (line.startsWith('DOC_LAI: ')) {
             lastDocLai = line.slice('DOC_LAI: '.length).trim();
           }
@@ -717,7 +757,8 @@ KET_QUA_CUOI: SAN_SANG</pre>
             if (line.startsWith('GUI_DEN: ')) {
               guiDen = line.slice('GUI_DEN: '.length).trim();
             } else if (
-              !line.startsWith('KET_QUA') &&
+              i > 0 &&
+              !line.startsWith('KET_QUA_CUOI:') &&
               !line.startsWith('EM:') &&
               !line.startsWith('HET_HAN_PHIEN:') &&
               !line.startsWith('CANH_BAO_PHIEN:') &&

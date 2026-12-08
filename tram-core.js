@@ -110,6 +110,18 @@ function taoMaPhienNgauNhien(doDai = 48) {
   return out;
 }
 
+function bamMaPhien(maPhien) {
+  const s = String(maPhien || '');
+  let h1 = 0x811c9dc5;
+  let h2 = 0x9e3779b1;
+  for (let i = 0; i < s.length; i += 1) {
+    const c = s.charCodeAt(i);
+    h1 = Math.imul(h1 ^ c, 0x01000193) >>> 0;
+    h2 = Math.imul(h2 ^ (c + i), 0x85ebca6b) >>> 0;
+  }
+  return `p_${h1.toString(16).padStart(8, '0')}${h2.toString(16).padStart(8, '0')}`;
+}
+
 function tachDuongDan(duongDanRaw) {
   const raw = String(duongDanRaw || '').trim();
   const qIdx = raw.indexOf('?');
@@ -916,7 +928,7 @@ export function taoTram({ kho, bayGio = () => new Date(), kiemKhoa = kiemKhoaGia
         });
       }
 
-      const nguCanh = { em: xacThuc.em, kho, bayGio: () => new Date(nowMs), thamSo };
+      const nguCanh = { em: xacThuc.em, kho, bayGio: () => new Date(nowMs), thamSo, phienId: bamMaPhien(phien) };
       const kqCua = await cua.ham(nguCanh);
       if (kqCua && kqCua.loi) {
         await ghiNhatKy({ atMs: nowMs, em: xacThuc.em, duongDan: duongDanSach, ketQua: kqCua.ketQua || 'KHONG_TIM_THAY' });
@@ -1079,7 +1091,7 @@ export function taoTram({ kho, bayGio = () => new Date(), kiemKhoa = kiemKhoaGia
         });
       }
 
-      const nguCanh = { em: xacThuc.em, kho, bayGio: () => new Date(nowMs), thamSo };
+      const nguCanh = { em: xacThuc.em, kho, bayGio: () => new Date(nowMs), thamSo, phienId: bamMaPhien(phien) };
 
       // Kiểm can_truoc nếu khuôn có khai báo
       if (typeof khuon.can_truoc === 'function') {
