@@ -1,0 +1,864 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Trạm dữ liệu — Lõi L0</title>
+    <meta name="description" content="Lõi trạm dữ liệu chữ thuần L0 cho 2 trợ lý AI (em1, em2) — đọc, ghi theo khuôn, phiên, phân quyền và máy tự chạy." />
+    <meta property="og:title" content="Trạm dữ liệu — Lõi L0" />
+    <meta property="og:description" content="Lõi trạm dữ liệu chữ thuần L0 cho 2 trợ lý AI (em1, em2)." />
+    <meta property="og:type" content="website" />
+    <style>
+      :root {
+        --bg: #f5f6f8;
+        --surface: #ffffff;
+        --recessed: #f0f2f6;
+        --terminal: #111419;
+        --terminal-ink: #eef2f7;
+        --border: #dfe3eb;
+        --border-strong: #c4cbd8;
+        --ink: #12151c;
+        --ink-2: #4b5362;
+        --ink-muted: #6e7787;
+        --accent: #1d4ed8;
+        --accent-hover: #1e40af;
+        --ok: #15803d;
+        --warn: #b45309;
+        --danger: #b91c1c;
+        --font-sans: "Segoe UI", "SF Pro Text", "Noto Sans", "Liberation Sans", system-ui, sans-serif;
+        --font-mono: ui-monospace, "SFMono-Regular", "Menlo", "Consolas", "Liberation Mono", monospace;
+      }
+
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        font-family: var(--font-sans);
+        font-size: 14.5px;
+        line-height: 1.5;
+        color: var(--ink);
+        background: var(--bg);
+        min-height: 100vh;
+      }
+
+      button,
+      input,
+      select,
+      textarea {
+        font: inherit;
+        color: inherit;
+      }
+
+      button {
+        cursor: pointer;
+      }
+
+      :focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+
+      [hidden] {
+        display: none !important;
+      }
+
+      .mono {
+        font-family: var(--font-mono);
+        font-variant-numeric: tabular-nums;
+      }
+
+      /* Top bar: 3-zone contract */
+      .topbar {
+        position: sticky;
+        top: 0;
+        z-index: 20;
+        background: var(--surface);
+        border-bottom: 1px solid var(--border);
+      }
+
+      .topbar-inner {
+        max-width: 1400px;
+        margin: 0 auto;
+        padding: 0 20px;
+        min-height: 58px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 24px;
+      }
+
+      .brand {
+        margin: 0;
+        font-size: 17px;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        white-space: nowrap;
+        flex-shrink: 0;
+      }
+
+      .session-meta {
+        font-size: 13px;
+        color: var(--ink-2);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .session-ok {
+        color: var(--ok);
+        font-weight: 600;
+      }
+
+      .session-off {
+        color: var(--ink-muted);
+      }
+
+      /* Main 3-zone layout */
+      .layout {
+        max-width: 1400px;
+        margin: 0 auto;
+        padding: 20px;
+        display: grid;
+        grid-template-columns: 344px minmax(0, 1fr) minmax(0, 1.05fr);
+        gap: 20px;
+        align-items: start;
+      }
+
+      .pane {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 18px;
+      }
+
+      .pane-head {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 10px;
+        padding-bottom: 12px;
+        margin-bottom: 14px;
+        border-bottom: 1px solid var(--border);
+      }
+
+      .pane-title {
+        margin: 0;
+        font-size: 15px;
+        font-weight: 700;
+        letter-spacing: -0.01em;
+      }
+
+      .pane-sub {
+        font-size: 12.5px;
+        color: var(--ink-muted);
+      }
+
+      /* Controls */
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 38px;
+        padding: 7px 14px;
+        border-radius: 6px;
+        border: 1px solid var(--border-strong);
+        background: var(--surface);
+        color: var(--ink);
+        font-size: 13px;
+        font-weight: 600;
+        white-space: nowrap;
+        flex-shrink: 0;
+        transition: background-color 140ms ease, border-color 140ms ease;
+      }
+
+      .btn:hover:not(:disabled) {
+        background: var(--recessed);
+        border-color: #a4aebf;
+      }
+
+      .btn-primary {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: #ffffff;
+      }
+
+      .btn-primary:hover:not(:disabled) {
+        background: var(--accent-hover);
+        border-color: var(--accent-hover);
+      }
+
+      .btn-sm {
+        min-height: 32px;
+        padding: 4px 10px;
+        font-size: 12px;
+      }
+
+      .btn-ghost {
+        border-color: transparent;
+        background: transparent;
+        color: var(--ink-2);
+      }
+
+      .btn-ghost:hover:not(:disabled) {
+        background: var(--recessed);
+        color: var(--ink);
+      }
+
+      .field {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+        margin-bottom: 14px;
+      }
+
+      .field label {
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--ink);
+      }
+
+      .hint {
+        font-size: 12px;
+        color: var(--ink-muted);
+      }
+
+      .input,
+      .select,
+      .textarea {
+        width: 100%;
+        min-height: 38px;
+        padding: 8px 10px;
+        border: 1px solid var(--border-strong);
+        border-radius: 6px;
+        background: var(--surface);
+        font-size: 13.5px;
+      }
+
+      .textarea {
+        min-height: 210px;
+        resize: vertical;
+        line-height: 1.55;
+      }
+
+      .row {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+      }
+
+      .row-wrap {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+      }
+
+      .em-bar {
+        display: grid;
+        grid-template-columns: 140px minmax(0, 1fr);
+        gap: 10px;
+        align-items: end;
+        margin-bottom: 14px;
+        padding-bottom: 14px;
+        border-bottom: 1px solid var(--border);
+      }
+
+      .path-bar {
+        display: grid;
+        grid-template-columns: 96px minmax(0, 1fr);
+        gap: 8px;
+      }
+
+      /* Sample paths list (Zone 1) */
+      .path-group {
+        margin-bottom: 14px;
+      }
+
+      .path-group:last-child {
+        margin-bottom: 0;
+      }
+
+      .path-group-title {
+        margin: 0 0 6px;
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--ink-muted);
+      }
+
+      .path-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+        padding: 5px 0;
+        border-bottom: 1px solid var(--border);
+      }
+
+      .path-item:last-child {
+        border-bottom: 0;
+      }
+
+      .path-load {
+        background: transparent;
+        border: 0;
+        padding: 3px 0;
+        text-align: left;
+        min-width: 0;
+        flex: 1;
+        font-family: var(--font-mono);
+        font-size: 12px;
+        color: var(--ink);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .path-load:hover {
+        color: var(--accent);
+        text-decoration: underline;
+      }
+
+      .method-tag {
+        font-weight: 700;
+        color: var(--accent);
+        margin-right: 4px;
+      }
+
+      .method-post {
+        color: var(--warn);
+      }
+
+      /* Plain text output (Zone 3) */
+      .output-pre {
+        margin: 0;
+        padding: 16px;
+        min-height: 360px;
+        max-height: 600px;
+        overflow: auto;
+        border-radius: 6px;
+        background: var(--terminal);
+        color: var(--terminal-ink);
+        font-family: var(--font-mono);
+        font-size: 13px;
+        line-height: 1.65;
+        white-space: pre-wrap;
+        word-break: break-word;
+      }
+
+      .http-code {
+        font-family: var(--font-mono);
+        font-size: 12.5px;
+        font-weight: 700;
+      }
+
+      .http-ok {
+        color: var(--ok);
+      }
+
+      .http-err {
+        color: var(--danger);
+      }
+
+      .status-line {
+        margin-top: 10px;
+        font-size: 12.5px;
+        color: var(--ink-2);
+        min-height: 20px;
+      }
+
+      @media (max-width: 1120px) {
+        .layout {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      @media (max-width: 640px) {
+        .topbar-inner {
+          flex-wrap: wrap;
+          padding: 8px 14px;
+          gap: 6px 10px;
+          min-height: auto;
+        }
+
+        .brand {
+          font-size: 15.5px;
+        }
+
+        .session-meta {
+          order: 3;
+          width: 100%;
+          font-size: 11.5px;
+          white-space: normal;
+          flex-wrap: wrap;
+          gap: 4px 6px;
+        }
+
+        .layout {
+          padding: 12px;
+          gap: 14px;
+        }
+
+        .pane {
+          padding: 14px;
+        }
+
+        .em-bar {
+          grid-template-columns: 1fr;
+        }
+
+        .btn {
+          min-height: 40px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="topbar-inner">
+        <h1 class="brand">Trạm dữ liệu — Lõi L0</h1>
+        <div id="session-status" class="session-meta mono" aria-live="polite">
+          <span class="session-off">Phiên RAM: chưa đăng nhập</span>
+        </div>
+        <button type="button" id="btn-reset" class="btn btn-sm">Đặt lại dữ liệu giả</button>
+      </div>
+    </header>
+
+    <main class="layout">
+      <!-- VÙNG 1: Danh sách đường dẫn mẫu để bấm nạp / chép -->
+      <section class="pane" aria-label="Đường dẫn mẫu">
+        <div class="pane-head">
+          <h2 class="pane-title">1. Đường dẫn mẫu</h2>
+          <span class="pane-sub">Bấm nạp hoặc chép</span>
+        </div>
+        <div id="sample-paths"></div>
+      </section>
+
+      <!-- VÙNG 2: Chọn em + Dán chữ + Gửi -->
+      <section class="pane" aria-label="Gửi yêu cầu chữ thuần">
+        <div class="pane-head">
+          <h2 class="pane-title">2. Chọn em &amp; Dán chữ</h2>
+          <span class="pane-sub">Không gọi mạng · Phiên chỉ giữ trong RAM</span>
+        </div>
+
+        <div class="em-bar">
+          <div class="field" style="margin-bottom: 0;">
+            <label for="select-em">Chọn em</label>
+            <select id="select-em" class="select mono">
+              <option value="em1">em1 (GIA-EM1)</option>
+              <option value="em2">em2 (GIA-EM2)</option>
+            </select>
+          </div>
+          <div class="row-wrap">
+            <button type="button" id="btn-quick-login" class="btn">Vào bằng khoá giả</button>
+            <button type="button" id="btn-logout" class="btn btn-ghost">Thoát phiên</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="input-path">Phương thức &amp; Đường dẫn</label>
+          <div class="path-bar">
+            <select id="select-method" class="select mono" aria-label="Phương thức">
+              <option value="POST">POST</option>
+              <option value="GET">GET</option>
+            </select>
+            <input id="input-path" class="input mono" type="text" value="/tram/vao" placeholder="/tram/..." />
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="input-body">Dán chữ (mỗi dòng "TEN: gia tri")</label>
+          <textarea id="input-body" class="textarea mono" spellcheck="false" placeholder="KHOA: GIA-EM1">KHOA: GIA-EM1</textarea>
+          <span class="hint">Phím tắt: Ctrl + Enter để gửi. Toàn bộ chữ trong thân chỉ là dữ liệu thuần.</span>
+        </div>
+
+        <div class="row-wrap">
+          <button type="button" id="btn-send" class="btn btn-primary">Gửi</button>
+          <button type="button" id="btn-use-template" class="btn" hidden>Điền khuôn vừa nhận</button>
+          <button type="button" id="btn-clear-body" class="btn btn-ghost">Xoá ô chữ</button>
+        </div>
+        <div id="action-note" class="status-line" role="status" aria-live="polite"></div>
+      </section>
+
+      <!-- VÙNG 3: KẾT QUẢ chữ thuần -->
+      <section class="pane" aria-label="Kết quả chữ thuần">
+        <div class="pane-head">
+          <h2 class="pane-title">3. KẾT QUẢ</h2>
+          <div class="row">
+            <span id="http-status" class="http-code">Chưa gửi</span>
+            <button type="button" id="btn-copy-output" class="btn btn-sm">Chép kết quả</button>
+          </div>
+        </div>
+
+        <pre id="output-box" class="output-pre" data-testid="output-box">KET_QUA: SAN_SANG
+HUONG_DAN: Bam "Gửi" de vao bang KHOA: GIA-EM1, sau do chon duong dan mau ben trai.
+KET_QUA_CUOI: SAN_SANG</pre>
+
+        <div class="row-wrap" style="margin-top: 12px;">
+          <button type="button" id="btn-open-doc-lai" class="btn btn-sm" hidden>Đọc lại DOC_LAI</button>
+        </div>
+      </section>
+    </main>
+
+    <script type="module">
+      import { taoTram, kiemKhoaGia } from './tram-core.js';
+      import { taoKhoBoNho, taoDuLieuGia } from './kho-bo-nho.js';
+      import { nhanhDauNgay } from './nhanh-dau-ngay.js';
+      import { nhanhViec } from './nhanh-viec.js';
+
+      // Phiên CHỈ lưu trong RAM (tuyệt đối không lưu localStorage)
+      const phienTheoEm = { em1: null, em2: null };
+      const hanTheoEm = { em1: '', em2: '' };
+
+      let tram = null;
+      let lastDocLai = '';
+      let lastKhuon = null;
+
+      function khoiTaoTram() {
+        const kho = taoKhoBoNho(taoDuLieuGia());
+        tram = taoTram({
+          kho,
+          bayGio: () => new Date(),
+          kiemKhoa: kiemKhoaGia,
+        });
+        tram.dangKyNhanh(nhanhDauNgay);
+        tram.dangKyNhanh(nhanhViec);
+        phienTheoEm.em1 = null;
+        phienTheoEm.em2 = null;
+        hanTheoEm.em1 = '';
+        hanTheoEm.em2 = '';
+        capNhatThanhPhien();
+      }
+
+      const SAMPLE_GROUPS = [
+        {
+          title: 'Cửa vào & Mục lục',
+          items: [
+            { method: 'POST', path: '/tram/vao', body: 'KHOA: GIA-EM1' },
+            { method: 'GET', path: '/tram', body: '' },
+            { method: 'POST', path: '/tram/thoat', body: '' },
+          ],
+        },
+        {
+          title: 'Cửa đọc',
+          items: [
+            { method: 'GET', path: '/tram/doc/dau-ngay/hom-nay', body: '' },
+            { method: 'GET', path: '/tram/doc/viec/danh-sach', body: '' },
+            { method: 'GET', path: '/tram/doc/viec/chi-tiet?ma=V-001', body: '' },
+            { method: 'GET', path: '/tram/doc/he-thong/nhat-ky', body: '' },
+          ],
+        },
+        {
+          title: 'Khuôn & Ghi nhánh việc',
+          items: [
+            { method: 'GET', path: '/tram/khuon/viec/moi', body: '' },
+            {
+              method: 'POST',
+              path: '/tram/ghi/viec/moi',
+              body: [
+                'MA: MAU-001',
+                'TEN_VIEC: Soat ban nhap bai chieu',
+                'AI_LAM: em1',
+                'BUOC: Buoc 1: kiem tieu de va bo cuc',
+                'CHO_AI: khong',
+                'HAN: 2026-12-08 16:30',
+                'AI_GIAO: tung',
+                'GIOI_HAN: toi da 300 tu',
+              ].join('\n'),
+            },
+            { method: 'GET', path: '/tram/khuon/viec/cho-dung', body: '' },
+            {
+              method: 'POST',
+              path: '/tram/ghi/viec/cho-dung',
+              body: [
+                'MA: CD-001',
+                'MA_VIEC: V-001',
+                'BUOC_DANG_TOI: Da kiem xong doan giua',
+                'KET_QUA_GIUA_CHUNG: Noi dung on, chua thay loi lon',
+                'VIEC_CON_LAI: Chot gio len bai',
+                'CHUA_KIEM: Chua doc lai tren di dong',
+                'GIO_DUNG: 2026-12-08 10:15',
+              ].join('\n'),
+            },
+            { method: 'GET', path: '/tram/khuon/viec/xong', body: '' },
+            {
+              method: 'POST',
+              path: '/tram/ghi/viec/xong',
+              body: 'MA: XONG-001\nMA_VIEC: V-001\nKET_QUA: Da hoan tat bai dang sang',
+            },
+          ],
+        },
+        {
+          title: 'Chạy tay việc định kỳ',
+          items: [
+            { method: 'GET', path: '/tram/khuon/he-thong/chay-ngay', body: '' },
+            { method: 'POST', path: '/tram/ghi/he-thong/chay-ngay', body: 'MA: TAY-01\nVIEC: tong-ket-cuoi-ngay' },
+          ],
+        },
+      ];
+
+      const selectEm = document.getElementById('select-em');
+      const selectMethod = document.getElementById('select-method');
+      const inputPath = document.getElementById('input-path');
+      const inputBody = document.getElementById('input-body');
+      const outputBox = document.getElementById('output-box');
+      const httpStatus = document.getElementById('http-status');
+      const sessionStatus = document.getElementById('session-status');
+      const actionNote = document.getElementById('action-note');
+      const btnUseTemplate = document.getElementById('btn-use-template');
+      const btnOpenDocLai = document.getElementById('btn-open-doc-lai');
+
+      function baoTin(msg) {
+        actionNote.textContent = msg;
+      }
+
+      async function chepChu(text, thongBao) {
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(text);
+            baoTin(thongBao);
+            return;
+          }
+        } catch {
+          // fallback
+        }
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          baoTin(thongBao);
+        } catch {
+          baoTin('Khong chep tu dong duoc, vui long boi den thu cong.');
+        }
+        ta.remove();
+      }
+
+      function capNhatThanhPhien() {
+        const em = selectEm.value;
+        const maPhien = phienTheoEm[em];
+        if (maPhien) {
+          sessionStatus.innerHTML = `<span class="session-ok">Phiên RAM: ${em}</span> · <span>Hạn ${hanTheoEm[em] || 'đang hoạt động'}</span>`;
+        } else {
+          sessionStatus.innerHTML = `<span class="session-off">Phiên RAM (${em}): chưa vào</span>`;
+        }
+      }
+
+      function veDuongDanMau() {
+        const mount = document.getElementById('sample-paths');
+        mount.innerHTML = '';
+        for (const group of SAMPLE_GROUPS) {
+          const box = document.createElement('div');
+          box.className = 'path-group';
+          const title = document.createElement('p');
+          title.className = 'path-group-title';
+          title.textContent = group.title;
+          box.appendChild(title);
+
+          for (const item of group.items) {
+            const row = document.createElement('div');
+            row.className = 'path-item';
+
+            const loadBtn = document.createElement('button');
+            loadBtn.type = 'button';
+            loadBtn.className = 'path-load';
+            loadBtn.title = `${item.method} ${item.path}`;
+            loadBtn.innerHTML = `<span class="method-tag${item.method === 'POST' ? ' method-post' : ''}">${item.method}</span>${item.path}`;
+            loadBtn.addEventListener('click', () => {
+              selectMethod.value = item.method;
+              inputPath.value = item.path;
+              if (item.path === '/tram/vao') {
+                const em = selectEm.value;
+                inputBody.value = `KHOA: ${em === 'em2' ? 'GIA-EM2' : 'GIA-EM1'}`;
+              } else {
+                inputBody.value = item.body;
+              }
+              baoTin(`Da nap ${item.method} ${item.path}`);
+            });
+
+            const copyBtn = document.createElement('button');
+            copyBtn.type = 'button';
+            copyBtn.className = 'btn btn-sm btn-ghost';
+            copyBtn.textContent = 'Chép';
+            copyBtn.setAttribute('aria-label', `Chép đường dẫn ${item.path}`);
+            copyBtn.addEventListener('click', () => chepChu(item.path, `Da chep: ${item.path}`));
+
+            row.appendChild(loadBtn);
+            row.appendChild(copyBtn);
+            box.appendChild(row);
+          }
+          mount.appendChild(box);
+        }
+      }
+
+      function phanTichKetQuaDeGoiY(chu) {
+        const lines = String(chu || '').split('\n');
+        lastDocLai = '';
+        lastKhuon = null;
+
+        let guiDen = '';
+        const khuonLines = [];
+        const laKhuon = lines[0] === 'KET_QUA: KHUON';
+
+        for (const line of lines) {
+          if (line.startsWith('DOC_LAI: ')) {
+            lastDocLai = line.slice('DOC_LAI: '.length).trim();
+          }
+          if (laKhuon) {
+            if (line.startsWith('GUI_DEN: ')) {
+              guiDen = line.slice('GUI_DEN: '.length).trim();
+            } else if (
+              !line.startsWith('KET_QUA') &&
+              !line.startsWith('EM:') &&
+              !line.startsWith('HET_HAN_PHIEN:') &&
+              !line.startsWith('CANH_BAO_PHIEN:') &&
+              line.includes(':')
+            ) {
+              khuonLines.push(line);
+            }
+          }
+        }
+
+        if (lastDocLai) {
+          btnOpenDocLai.hidden = false;
+          btnOpenDocLai.textContent = `Đọc lại ${lastDocLai}`;
+        } else {
+          btnOpenDocLai.hidden = true;
+        }
+
+        if (laKhuon && guiDen && khuonLines.length > 0) {
+          const parts = guiDen.split(' ');
+          lastKhuon = {
+            method: parts[0] || 'POST',
+            path: parts[1] || '',
+            body: khuonLines.join('\n'),
+          };
+          btnUseTemplate.hidden = false;
+        } else {
+          btnUseTemplate.hidden = true;
+        }
+      }
+
+      async function guiYeuCau({ methodOverride, pathOverride, bodyOverride } = {}) {
+        const emDangChon = selectEm.value;
+        const phuongThuc = methodOverride || selectMethod.value;
+        const duongDan = (pathOverride !== undefined ? pathOverride : inputPath.value).trim();
+        const than = bodyOverride !== undefined ? bodyOverride : inputBody.value;
+
+        const res = await tram.xuLy({
+          phuongThuc,
+          duongDan,
+          than,
+          phien: phienTheoEm[emDangChon],
+        });
+
+        if (res.datPhien) {
+          if (res.datPhien.maPhien) {
+            const emThuc = res.datPhien.em || emDangChon;
+            phienTheoEm[emThuc] = res.datPhien.maPhien;
+            hanTheoEm[emThuc] = res.datPhien.han_at || '';
+            selectEm.value = emThuc;
+          } else {
+            phienTheoEm[emDangChon] = null;
+            hanTheoEm[emDangChon] = '';
+          }
+        } else {
+          const hanMatch = /^HET_HAN_PHIEN:\s*(.+)$/m.exec(res.chu);
+          if (hanMatch && phienTheoEm[emDangChon]) {
+            hanTheoEm[emDangChon] = hanMatch[1].trim();
+          }
+        }
+
+        capNhatThanhPhien();
+        outputBox.textContent = res.chu;
+        httpStatus.textContent = `HTTP ${res.ma}`;
+        httpStatus.className = `http-code ${res.ma >= 200 && res.ma < 300 ? 'http-ok' : 'http-err'}`;
+        phanTichKetQuaDeGoiY(res.chu);
+        baoTin(`Da gui ${phuongThuc} ${duongDan} -> HTTP ${res.ma}`);
+      }
+
+      document.getElementById('btn-send').addEventListener('click', () => guiYeuCau());
+
+      document.getElementById('btn-quick-login').addEventListener('click', () => {
+        const em = selectEm.value;
+        const khoa = em === 'em2' ? 'GIA-EM2' : 'GIA-EM1';
+        selectMethod.value = 'POST';
+        inputPath.value = '/tram/vao';
+        inputBody.value = `KHOA: ${khoa}`;
+        guiYeuCau();
+      });
+
+      document.getElementById('btn-logout').addEventListener('click', () => {
+        selectMethod.value = 'POST';
+        inputPath.value = '/tram/thoat';
+        inputBody.value = '';
+        guiYeuCau();
+      });
+
+      selectEm.addEventListener('change', () => {
+        capNhatThanhPhien();
+        if (inputPath.value.trim() === '/tram/vao') {
+          inputBody.value = `KHOA: ${selectEm.value === 'em2' ? 'GIA-EM2' : 'GIA-EM1'}`;
+        }
+      });
+
+      btnUseTemplate.addEventListener('click', () => {
+        if (!lastKhuon) return;
+        selectMethod.value = lastKhuon.method;
+        inputPath.value = lastKhuon.path;
+        inputBody.value = lastKhuon.body;
+        inputBody.focus();
+        baoTin(`Da nap khuon vao o Dan chu (${lastKhuon.path})`);
+      });
+
+      btnOpenDocLai.addEventListener('click', () => {
+        if (!lastDocLai) return;
+        selectMethod.value = 'GET';
+        inputPath.value = lastDocLai;
+        inputBody.value = '';
+        guiYeuCau();
+      });
+
+      document.getElementById('btn-clear-body').addEventListener('click', () => {
+        inputBody.value = '';
+        inputBody.focus();
+      });
+
+      document.getElementById('btn-copy-output').addEventListener('click', () => {
+        chepChu(outputBox.textContent || '', 'Da chep toan bo ket qua chu thuan.');
+      });
+
+      document.getElementById('btn-reset').addEventListener('click', () => {
+        khoiTaoTram();
+        selectMethod.value = 'POST';
+        inputPath.value = '/tram/vao';
+        inputBody.value = `KHOA: ${selectEm.value === 'em2' ? 'GIA-EM2' : 'GIA-EM1'}`;
+        outputBox.textContent = 'KET_QUA: DA_DAT_LAI\nTHONG_BAO: Da khoi tao lai kho gia trong bo nho va huy phien RAM.\nKET_QUA_CUOI: DA_DAT_LAI';
+        httpStatus.textContent = 'Đã đặt lại';
+        httpStatus.className = 'http-code';
+        btnUseTemplate.hidden = true;
+        btnOpenDocLai.hidden = true;
+        baoTin('Da dat lai kho du lieu gia.');
+      });
+
+      inputBody.addEventListener('keydown', (e) => {
+        if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+          e.preventDefault();
+          guiYeuCau();
+        }
+      });
+
+      khoiTaoTram();
+      veDuongDanMau();
+    </script>
+  </body>
+</html>

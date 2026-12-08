@@ -1,0 +1,6 @@
+{
+  "name": "Trạm dữ liệu — Lõi L0",
+  "description": "Lõi trạm dữ liệu chữ thuần cho 2 trợ lý AI (em1, em2) với phiên, phân quyền, kiểm khuôn ghi, máy tự chạy và hệ thống cắm nhánh.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}
